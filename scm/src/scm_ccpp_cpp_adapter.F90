@@ -10,6 +10,19 @@
 module scm_ccpp_cap
   use iso_c_binding
   use ccpp_framework_bridge
+  ! USE the real generated suite cap for state initialization/registration.
+  ! The generated cap's ccpp_register/ccpp_init set up internal state
+  ! (ccpp_suite_state, state_alloc) that the group cap subroutines depend on.
+  ! We delegate register/init/final to the generated cap and only intercept
+  ! physics dispatch (ccpp_physics_*) to route through the C++ orchestrator.
+  use ccpp_SCM_GFS_v16_cap, only: &
+      SCM_GFS_v16_register => SCM_GFS_v16_register, &
+      SCM_GFS_v16_init => SCM_GFS_v16_init, &
+      SCM_GFS_v16_final => SCM_GFS_v16_final
+  use ccpp_SCM_GFS_v16_ps_cap, only: &
+      SCM_GFS_v16_ps_register => SCM_GFS_v16_ps_register, &
+      SCM_GFS_v16_ps_init => SCM_GFS_v16_ps_init, &
+      SCM_GFS_v16_ps_final => SCM_GFS_v16_ps_final
   implicit none
 
   private
@@ -54,7 +67,8 @@ contains
     end do
   end subroutine c_to_f_string
 
-  !> Register a physics suite (buffers suite name for later use).
+  !> Register a physics suite — delegates to the generated suite cap to
+  !> set up internal state (ccpp_suite_state), then also informs the C++ framework.
   subroutine ccpp_register(suite_name, errmsg, errflg)
     character(len=*), intent(in)    :: suite_name
     character(len=*), intent(out)   :: errmsg
@@ -62,9 +76,16 @@ contains
     errflg = 0
     errmsg = ''
     buffered_suite_name = trim(suite_name)
+    ! Delegate to generated cap's register to set up suite state
+    if (trim(suite_name) == 'SCM_GFS_v16_ps') then
+      call SCM_GFS_v16_ps_register(errmsg, errflg)
+    else
+      call SCM_GFS_v16_register(errmsg, errflg)
+    end if
   end subroutine ccpp_register
 
-  !> Initialize the CCPP framework for the registered suite.
+  !> Initialize the CCPP framework — delegates to the generated suite cap
+  !> to allocate suite state, then also initializes the C++ framework.
   subroutine ccpp_init(suite_name, errmsg, errflg)
     character(len=*), intent(in)    :: suite_name
     character(len=*), intent(out)   :: errmsg
@@ -76,6 +97,14 @@ contains
     integer(c_int) :: dims(1)
     errflg = 0
     errmsg = ''
+    ! Delegate to generated cap's init to set up suite state (state_alloc etc.)
+    if (trim(buffered_suite_name) == 'SCM_GFS_v16_ps') then
+      call SCM_GFS_v16_ps_init(errmsg, errflg)
+    else
+      call SCM_GFS_v16_init(errmsg, errflg)
+    end if
+    if (errflg /= 0) return
+    ! Also initialize the C++ framework orchestrator
     if (len_trim(buffered_suite_name) > 0) then
       c_suite = f_to_c_string(buffered_suite_name)
     else
