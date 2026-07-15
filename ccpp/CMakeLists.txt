@@ -305,7 +305,19 @@ else() # CCPP_CPP_FRAMEWORK=ON
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   set(CPP_EMIT_SCRIPT "${CMAKE_SOURCE_DIR}/ccpp/framework/capgen/emit_cpp.py")
   set(CPP_OUTPUT_ROOT "${CMAKE_CURRENT_BINARY_DIR}/ccpp_cpp")
-  list(JOIN SUITE_FILES "," SUITE_FILES_CSV)
+
+  # Build the suite file list for C++ emission: include all configured
+  # suites PLUS their _ps (prescribed-surface-flux) variants when those
+  # XML files exist, since run_scm.py may append _ps to the suite name
+  # at runtime for cases with specified surface fluxes.
+  set(CPP_SUITE_FILES ${SUITE_FILES})
+  foreach(sf IN LISTS SUITE_FILES)
+    string(REGEX REPLACE "\\.xml$" "_ps.xml" sf_ps "${sf}")
+    if(EXISTS "${sf_ps}")
+      list(APPEND CPP_SUITE_FILES "${sf_ps}")
+    endif()
+  endforeach()
+  list(JOIN CPP_SUITE_FILES "," SUITE_FILES_CSV)
   execute_process(
     COMMAND ${Python3_EXECUTABLE} ${CPP_EMIT_SCRIPT}
             --suites "${SUITE_FILES_CSV}"
