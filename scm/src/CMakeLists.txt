@@ -14,7 +14,13 @@ SET(scm_source_files scm.F90
 
 add_executable(scm ${scm_source_files})
 
-target_link_libraries(scm scm-ccpp)
+if(CCPP_CPP_FRAMEWORK)
+  # Link against the C++ framework libraries and the physics-only library
+  target_link_libraries(scm scm-physics ccpp_core)
+else()
+  # Link against the legacy capgen-generated library (includes physics + caps)
+  target_link_libraries(scm scm-ccpp)
+endif()
 
 if(OPENMP)
   target_link_libraries(scm OpenMP::OpenMP_Fortran)

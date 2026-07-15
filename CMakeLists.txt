@@ -5,6 +5,16 @@ project(scm
         LANGUAGES C Fortran)
 set(PROJECT "CCPP-SCM")
 
+# Option to use the C++ framework backend instead of the legacy Fortran capgen framework
+option(CCPP_CPP_FRAMEWORK "Use C++ framework backend instead of legacy Fortran" OFF)
+
+if(CCPP_CPP_FRAMEWORK)
+  enable_language(CXX)
+  set(CMAKE_CXX_STANDARD 17)
+  set(CMAKE_CXX_STANDARD_REQUIRED ON)
+  add_definitions(-DUSE_CPP_FRAMEWORK)
+endif()
+
 enable_testing()
 include(cmake/ccpp_capgen.cmake)
 
@@ -280,4 +290,7 @@ endif()
 #endif()
 
 add_subdirectory(ccpp)
+if(CCPP_CPP_FRAMEWORK)
+  add_subdirectory(ccpp/framework)
+endif()
 add_subdirectory(scm/src)

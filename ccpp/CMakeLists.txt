@@ -210,7 +210,7 @@ else()
 )
 endif()
 message(STATUS "Compiling the following SDFs: ${SUITE_FILES}")
- 
+
 set(HOST "scm")
 
 set(CCPP_VERBOSITY "2" CACHE STRING "Verbosity level of output (default: 0)")
@@ -262,6 +262,8 @@ set(EXTRA_FILES
   "${SCHEME_FILES_DIR}/Interstitials/UFS_SCM_NEPTUNE/module_ccpp_suite_simulator.F90"
 )
 
+if(NOT CCPP_CPP_FRAMEWORK)
+
 add_library(scm-ccpp STATIC
   ${EXTRA_FILES}
   ${CAPGEN_DEPENDENCIES}
@@ -293,3 +295,48 @@ target_link_libraries(scm-ccpp w3emc::w3emc_d)
 
 set_target_properties(scm-ccpp PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_INSTALL_INCLUDEDIR})
 target_include_directories(scm-ccpp PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_INSTALL_INCLUDEDIR}>)
+
+else() # CCPP_CPP_FRAMEWORK=ON
+
+  message(STATUS "CCPP_CPP_FRAMEWORK=ON: building scm-physics with C++ framework adapter")
+
+  # Build a physics-only library from scheme Fortran sources (without capgen-generated caps)
+  # plus the C++ framework adapter and Fortran bridge module.
+  set(EXTRA_FILES_CPP
+    "${SCHEME_FILES_DIR}/Interstitials/UFS_SCM_NEPTUNE/module_ccpp_suite_simulator.F90"
+    "${CMAKE_SOURCE_DIR}/ccpp/framework/src/ccpp_framework_bridge.F90"
+    "${CMAKE_SOURCE_DIR}/scm/src/scm_ccpp_cpp_adapter.F90"
+  )
+
+  add_library(scm-physics STATIC
+    ${CAPGEN_DEPENDENCIES}
+    ${EXTRA_FILES_CPP}
+    ${SCHEME_FORTRAN_FILES}
+    ${HOST_FORTRAN_FILES}
+  )
+
+  target_link_libraries(scm-physics MPI::MPI_Fortran)
+  if(OPENMP)
+    target_link_libraries(scm-physics OpenMP::OpenMP_Fortran)
+  endif()
+  target_link_libraries(scm-physics NetCDF::NetCDF_Fortran)
+  if(TARGET bacio::bacio)
+    set(BACIO_TARGET bacio::bacio)
+  elseif(TARGET bacio::bacio_4)
+    set(BACIO_TARGET bacio::bacio_4)
+  else()
+    message(FATAL_ERROR
+      "bacio found but expected target not exported (bacio::bacio or bacio::bacio_4)")
+  endif()
+  target_link_libraries(scm-physics ${BACIO_TARGET})
+  if(ip_FOUND)
+    target_link_libraries(scm-physics ip::ip_d)
+  else()
+    target_link_libraries(scm-physics sp::sp_d)
+  endif()
+  target_link_libraries(scm-physics w3emc::w3emc_d)
+
+  set_target_properties(scm-physics PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_INSTALL_INCLUDEDIR})
+  target_include_directories(scm-physics PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_INSTALL_INCLUDEDIR}>)
+
+endif() # NOT CCPP_CPP_FRAMEWORK
