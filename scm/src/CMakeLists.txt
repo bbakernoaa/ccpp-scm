@@ -16,10 +16,12 @@ add_executable(scm ${scm_source_files})
 
 if(CCPP_CPP_FRAMEWORK)
   # Link against the C++ framework libraries and the physics-only library.
-  # ccpp_core and ccpp_generated_factory must be linked with whole-archive
-  # to preserve self-registering static initializers (suite factories) that
-  # have no explicit callers but register via side effects during static init.
-  target_link_libraries(scm scm-physics)
+  # Link order matters: scm-physics contains the Fortran shim symbols that
+  # ccpp_generated_factory references, so scm-physics must come AFTER
+  # ccpp_generated_factory in the link line (or we use --whole-archive).
+  # Using whole-archive on the factory to preserve static initializers,
+  # and placing scm-physics last to resolve its symbols.
+  target_link_libraries(scm ccpp_core)
   if(TARGET ccpp_generated_factory)
     target_link_libraries(scm
         -Wl,--whole-archive
@@ -27,7 +29,7 @@ if(CCPP_CPP_FRAMEWORK)
         -Wl,--no-whole-archive)
     target_link_libraries(scm ccpp_generated_factory)
   endif()
-  target_link_libraries(scm ccpp_core)
+  target_link_libraries(scm scm-physics)
 else()
   # Link against the legacy capgen-generated library (includes physics + caps)
   target_link_libraries(scm scm-ccpp)
