@@ -16,12 +16,17 @@ add_executable(scm ${scm_source_files})
 
 if(CCPP_CPP_FRAMEWORK)
   # Link against the C++ framework libraries and the physics-only library.
-  # ccpp_core must be linked with whole-archive to preserve self-registering
-  # static initializers (suite factories) that have no explicit callers but
-  # register themselves via side effects during static initialization.
-  target_link_libraries(scm scm-physics
-      -Wl,--whole-archive $<TARGET_FILE:ccpp_core> -Wl,--no-whole-archive)
-  # Also need standard library linkage for C++ (pulled by ccpp_core)
+  # ccpp_core and ccpp_generated_factory must be linked with whole-archive
+  # to preserve self-registering static initializers (suite factories) that
+  # have no explicit callers but register via side effects during static init.
+  target_link_libraries(scm scm-physics)
+  if(TARGET ccpp_generated_factory)
+    target_link_libraries(scm
+        -Wl,--whole-archive
+        $<TARGET_FILE:ccpp_generated_factory>
+        -Wl,--no-whole-archive)
+    target_link_libraries(scm ccpp_generated_factory)
+  endif()
   target_link_libraries(scm ccpp_core)
 else()
   # Link against the legacy capgen-generated library (includes physics + caps)

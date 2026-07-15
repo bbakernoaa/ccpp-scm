@@ -354,11 +354,13 @@ else() # CCPP_CPP_FRAMEWORK=ON
     ${CAPGEN_FILES}
   )
 
-  # Add the generated C++ suite factory to the ccpp_core library.
-  # This ensures it gets linked with --whole-archive so the self-registering
-  # static initializer survives (no external callers reference its symbols).
+  # Add the generated C++ suite factory as a small static library.
+  # Linked with --whole-archive to preserve the self-registering static
+  # initializer (no external callers reference its symbols directly).
   if(CPP_GENERATED_CXX)
-    target_sources(ccpp_core PRIVATE ${CPP_GENERATED_CXX})
+    add_library(ccpp_generated_factory STATIC ${CPP_GENERATED_CXX})
+    target_link_libraries(ccpp_generated_factory PUBLIC ccpp_core)
+    target_compile_features(ccpp_generated_factory PRIVATE cxx_std_17)
   endif()
 
   target_link_libraries(scm-physics MPI::MPI_Fortran)
