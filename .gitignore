@@ -1,18 +1,108 @@
-*~
-*.DS_Store
-*.[oa]
-*.mod
+# ==============================================================================
+# SCM / CCPP Project-Specific Ignores
+# ==============================================================================
+# SCM binary executables & metadata
 scm/bin/*
-*.pyc
 .metadata
 non-tracked_files/
+
+# Documentation builds
+scm/doc/_build/
+scm/doc/html/
+scm/doc/latex/
+
+# Specific data files and folders
+scm/data/
 scm/data/physics_input_data/qr_acr*.dat
 scm/data/physics_input_data/freezeH2O.dat
 scm/data/physics_input_data/CCN_ACTIVATE.BIN
 scm/data/physics_input_data/cam5_4_143_NAAI_monclimo2.nc
 scm/data/physics_input_data/cam5_4_143_NPCCN_monclimo2.nc
 
-# ignore directories from building documentation locally
-scm/doc/_build/
-scm/doc/html/
-scm/doc/latex/
+# ==============================================================================
+# Fortran & C++ Compilation Products
+# ==============================================================================
+# Object files, static/dynamic libraries
+*.[oa]
+*.obj
+*.so
+*.dylib
+*.dll
+*.lib
+
+# Fortran module files
+*.mod
+*.smod
+*.sub
+
+# Debugging and compilation databases
+*.d
+*.dSYM/
+compile_commands.json
+
+# ==============================================================================
+# Python Tooling & Environments
+# ==============================================================================
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Python virtual environments & packages
+.venv/
+venv/
+env/
+ENV/
+*.egg-info/
+.eggs/
+dist/
+eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+
+# Python quality/testing tools
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.tox/
+.coverage
+htmlcov/
+
+# ==============================================================================
+# CMake & General Build Systems
+# ==============================================================================
+# CMake build directories (various naming patterns)
+build*/
+cmake-build-*/
+.cmake/
+CMakeCache.txt
+CMakeFiles/
+
+# ==============================================================================
+# IDEs, Editors, & OS Artifacts
+# ==============================================================================
+# VS Code
+.vscode/
+
+# JetBrains (CLion, PyCharm, etc.)
+.idea/
+
+# Editors (Vim, Emacs, etc.)
+*~
+*.swp
+*.swo
+\#*\#
+.\#*
+
+# macOS System Files
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows System Files
+Thumbs.db
+ehthumbs.db
