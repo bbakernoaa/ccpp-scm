@@ -300,12 +300,50 @@ else() # CCPP_CPP_FRAMEWORK=ON
 
   message(STATUS "CCPP_CPP_FRAMEWORK=ON: building scm-physics with C++ framework adapter")
 
+  # Generate C++ framework artifacts (group shims + suite factory) from suite XMLs.
+  # This produces per-suite: one .F90 (bind(C) shims) and one .cpp (suite factory).
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(CPP_EMIT_SCRIPT "${CMAKE_SOURCE_DIR}/ccpp/framework/capgen/emit_cpp.py")
+  set(CPP_OUTPUT_ROOT "${CMAKE_CURRENT_BINARY_DIR}/ccpp_cpp")
+  list(JOIN SUITE_FILES "," SUITE_FILES_CSV)
+  execute_process(
+    COMMAND ${Python3_EXECUTABLE} ${CPP_EMIT_SCRIPT}
+            --suites "${SUITE_FILES_CSV}"
+            --output-root "${CPP_OUTPUT_ROOT}"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    OUTPUT_VARIABLE CPP_GENERATED_FILES
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_VARIABLE CPP_EMIT_STDERR
+    RESULT_VARIABLE CPP_EMIT_RC
+    COMMAND_ECHO STDOUT
+  )
+  if(NOT CPP_EMIT_RC EQUAL 0)
+    message(FATAL_ERROR "emit_cpp.py failed: ${CPP_EMIT_STDERR}")
+  endif()
+  message(STATUS "emit_cpp.py: ${CPP_EMIT_STDERR}")
+  message(STATUS "C++ generated files: ${CPP_GENERATED_FILES}")
+
+  # Separate generated files into Fortran (.F90) and C++ (.cpp) lists
+  set(CPP_GENERATED_FORTRAN "")
+  set(CPP_GENERATED_CXX "")
+  if(CPP_GENERATED_FILES)
+    string(REPLACE ";" ";" CPP_GEN_LIST "${CPP_GENERATED_FILES}")
+    foreach(gf IN LISTS CPP_GEN_LIST)
+      if(gf MATCHES "\\.F90$")
+        list(APPEND CPP_GENERATED_FORTRAN "${gf}")
+      elseif(gf MATCHES "\\.cpp$")
+        list(APPEND CPP_GENERATED_CXX "${gf}")
+      endif()
+    endforeach()
+  endif()
+
   # Build a physics-only library from scheme Fortran sources (without capgen-generated caps)
-  # plus the C++ framework adapter and Fortran bridge module.
+  # plus the C++ framework adapter, Fortran bridge module, and generated shims.
   set(EXTRA_FILES_CPP
     "${SCHEME_FILES_DIR}/Interstitials/UFS_SCM_NEPTUNE/module_ccpp_suite_simulator.F90"
     "${CMAKE_SOURCE_DIR}/ccpp/framework/src/ccpp_framework_bridge.F90"
     "${CMAKE_SOURCE_DIR}/scm/src/scm_ccpp_cpp_adapter.F90"
+    ${CPP_GENERATED_FORTRAN}
   )
 
   add_library(scm-physics STATIC
@@ -313,7 +351,15 @@ else() # CCPP_CPP_FRAMEWORK=ON
     ${EXTRA_FILES_CPP}
     ${SCHEME_FORTRAN_FILES}
     ${HOST_FORTRAN_FILES}
+    ${CAPGEN_FILES}
   )
+
+  # Add the generated C++ suite factory to the ccpp_core library.
+  # This ensures it gets linked with --whole-archive so the self-registering
+  # static initializer survives (no external callers reference its symbols).
+  if(CPP_GENERATED_CXX)
+    target_sources(ccpp_core PRIVATE ${CPP_GENERATED_CXX})
+  endif()
 
   target_link_libraries(scm-physics MPI::MPI_Fortran)
   if(OPENMP)
