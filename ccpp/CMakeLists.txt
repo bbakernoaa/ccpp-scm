@@ -148,6 +148,19 @@ if(DEFINED CCPP_SUITES)
   set(SUITE_FILES ${SUITE_FILES_DIR}/suite_${CCPP_SUITES})
   string(REPLACE "," ".xml;${SUITE_FILES_DIR}/suite_" SUITE_FILES "${SUITE_FILES}")
   set(SUITE_FILES "${SUITE_FILES}.xml")
+  # Auto-discover _ps (prescribed-surface-flux) variants: run_scm.py may
+  # switch to the _ps suite at runtime, so capgen must generate group caps
+  # for both the base suite and its _ps variant.
+  set(_EXTRA_PS "")
+  foreach(_sf IN LISTS SUITE_FILES)
+    string(REGEX REPLACE "\\.xml$" "_ps.xml" _sf_ps "${_sf}")
+    if(EXISTS "${_sf_ps}" AND NOT "${_sf_ps}" IN_LIST SUITE_FILES)
+      list(APPEND _EXTRA_PS "${_sf_ps}")
+    endif()
+  endforeach()
+  if(_EXTRA_PS)
+    list(APPEND SUITE_FILES ${_EXTRA_PS})
+  endif()
 else()
   set(SUITE_FILES
     "${SUITE_FILES_DIR}/suite_HAFS_v0_hwrf_ps.xml"
